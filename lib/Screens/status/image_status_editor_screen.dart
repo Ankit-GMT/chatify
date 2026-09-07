@@ -18,6 +18,7 @@ class ImageStatusEditorScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.black,
       body: ImageEditor(
+
         image: file.readAsBytesSync(),
         // onDone: (editedImage) async {
         //   final editedFile = File(

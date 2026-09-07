@@ -8,7 +8,6 @@ import 'package:chatify/controllers/theme_controller.dart';
 import 'package:chatify/controllers/voice_call_controller.dart';
 import 'package:chatify/firebase_options.dart';
 import 'package:chatify/services/floating_call_bubble_service.dart';
-import 'package:chatify/services/life_observer.dart';
 import 'package:chatify/services/network_controller.dart';
 import 'package:chatify/services/notification_service.dart';
 import 'package:chatify/services/presence_socket_service.dart';
@@ -52,7 +51,7 @@ void main() async {
 
   final box = GetStorage();
   debugPrint("accessToken: ${box.read("accessToken")}");
-  WidgetsBinding.instance.addObserver(LifeObserver());
+  // WidgetsBinding.instance.addObserver(LifeObserver());
 
   runApp(MyApp(
     notificationService: notificationService,
@@ -113,38 +112,20 @@ class _MyAppState extends State<MyApp> {
 
       if (call == null) return;
 
-      if (call['id'] == null || call['extra'] == null) {
+      // 1. Use dot notation instead of map brackets
+      if (call.id == null || call.extra == null) {
         await FlutterCallkitIncoming.endAllCalls();
         return;
       }
 
-      final raw = call['extra'];
-      Map<String, dynamic> data =
-      raw is Map ? raw.map((k, v) => MapEntry(k.toString(), v)) : {};
+      // 2. Use the clean Map.from() fix to extract the payload
+      final Map<String, dynamic> data = Map<String, dynamic>.from(call.extra ?? {});
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.notificationService.openCallScreen(data);
       });
     }
   }
-
-  // Future<void> _checkInitialFcmMessage() async {
-  //   await Future.delayed(const Duration(milliseconds: 800));
-  //
-  //   final initialMessage =
-  //   await FirebaseMessaging.instance.getInitialMessage();
-  //
-  //   if (initialMessage == null) return;
-  //
-  //   final data = initialMessage.data;
-  //   final type = data['type'];
-  //
-  //   print("APP LAUNCHED FROM FCM: $data");
-  //
-  //   if (type == "BIRTHDAY_NOTIFICATION") {
-  //     pendingBirthdayData = data;
-  //   }
-  // }
 
 
 
@@ -281,7 +262,7 @@ class _MyAppState extends State<MyApp> {
           width: 160,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.80),
+            color: Colors.black.withValues(alpha: 0.80),
             borderRadius: BorderRadius.circular(20),
             boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 8)],
           ),
@@ -336,7 +317,7 @@ class _MyAppState extends State<MyApp> {
           width: 180,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.85),
+            color: Colors.black.withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(20),
             boxShadow: const [
               BoxShadow(color: Colors.black45, blurRadius: 8),

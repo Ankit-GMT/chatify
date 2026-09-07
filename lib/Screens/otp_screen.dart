@@ -7,13 +7,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 
 class OtpScreen extends StatelessWidget {
-  const OtpScreen({super.key});
+  OtpScreen({super.key});
+
+  final TextEditingController otpController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
     final authController = Get.find<AuthController>();
-
-    String otpCode = "";
 
     return Scaffold(
       body: Container(
@@ -142,9 +142,7 @@ class OtpScreen extends StatelessWidget {
                   appContext: context,
                   length: 4,
                   textStyle: TextStyle(color: Colors.black),
-                  onChanged: (value) {
-                    otpCode = value;
-                  },
+                   controller:  otpController,
                   onCompleted: (value) {
                     debugPrint("OTP Entered: $value");
                   },
@@ -189,8 +187,9 @@ class OtpScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 15),
                         child: GestureDetector(
                           onTap: () {
-                            authController.verifyOtp(otpCode);
+                            authController.verifyOtp(otpController.text);
                           },
+
                           child: Container(
                             height: Get.height * 0.06,
                             width: Get.width * 0.8,

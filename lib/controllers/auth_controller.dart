@@ -92,6 +92,7 @@ class AuthController extends GetxController {
   // Verify OTP
   Future<void> verifyOtp(String otpCode) async {
     debugPrint('token---------$fcmToken');
+    debugPrint('PAYLOAD: Phone: ${phoneNumber.value} | OTP: $otpCode');
     try {
       isLoading.value = true;
 

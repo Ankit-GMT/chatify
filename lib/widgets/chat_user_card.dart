@@ -73,7 +73,7 @@ class _ChatUserCardState extends State<ChatUserCard> {
                     : myId == widget.chatType?.members?[0].userId
                         ? (widget.chatType?.members?[1].profileImageUrl) ?? ''
                         : widget.chatType?.members?[0].profileImageUrl ?? '',
-                radius: 20),
+                radius: 20,),
           );
         }),
       ),
@@ -103,7 +103,7 @@ class _ChatUserCardState extends State<ChatUserCard> {
 
         return Row(
           children: [
-            widget.chatType?.lastSenderId == myId
+            widget.chatType?.lastSenderId.value == myId
                 ? Icon(
                     ((widget.chatType?.lastMessageIsDelivered.value ?? false) ||
                             (widget.chatType?.lastMessageIsRead.value ?? false))

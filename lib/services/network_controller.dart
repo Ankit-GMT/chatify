@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:chatify/services/presence_socket_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get/get.dart';
 

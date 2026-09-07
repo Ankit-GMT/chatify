@@ -25,7 +25,7 @@ class ChatType {
   RxBool isBlocked = false.obs;
   //
   String? lastMessageType;
-  int? lastSenderId;
+  RxInt lastSenderId = 0.obs;
   String? lastSenderName;
   RxBool pinned = false.obs;
   RxBool muted = false.obs;
@@ -52,7 +52,7 @@ class ChatType {
         bool? isBlockedByThem,
         bool? isBlocked,
         this.lastMessageType,
-        this.lastSenderId,
+        int? lastSenderId,
         this.lastSenderName,
         // this.pinned,
         // this.muted,
@@ -61,6 +61,8 @@ class ChatType {
     this.unreadCount.value = unreadCount ?? 0;
     this.lastMessageAt.value = lastMessageAt ?? '';
     this.lastMessageContent.value = lastMessageContent ?? '';
+
+    this.lastSenderId.value = lastSenderId ?? 0;
 
     this.lastMessageId.value = lastMessageId ?? 0;
     this.lastMessageIsRead.value = lastMessageIsRead ?? false;
@@ -87,11 +89,11 @@ class ChatType {
     lastMessageId = (json['lastMessageId'] as int? ?? 0).obs;
     lastMessageIsRead = (json['lastMessageIsRead'] == true).obs;
     lastMessageIsDelivered = (json['lastMessageIsDelivered'] == true).obs;
-    lastSenderId = json['lastSenderId'];
+    lastSenderId = (json['lastSenderId'] as int? ?? 0).obs;
     lastSenderName = json['lastSenderName'];
     pinned = (json['pinned'] == true).obs;
 
-    muted = (json["muted"] == true).obs;
+    muted = (json["isMuted"] == true).obs;
     locked = (json["locked"] == true).obs;
 
     isBlockedByMe = (json['isBlockedByMe'] == true).obs;
@@ -125,10 +127,10 @@ class ChatType {
     data['lastMessageIsRead'] = lastMessageIsRead.value;
     data['lastMessageIsDelivered'] = lastMessageIsDelivered.value;
     data['lastMessageType'] = lastMessageType;
-    data['lastSenderId'] = lastSenderId;
+    data['lastSenderId'] = lastSenderId.value;
     data['lastSenderName'] = lastSenderName;
     data['pinned'] = pinned.value;
-    data['muted'] = muted.value;
+    data['isMuted'] = muted.value;
     data['locked'] = locked.value;
     data['isBlockedByMe'] = isBlockedByMe.value;
     data['isBlockedByThem'] = isBlockedByThem.value;

@@ -12,12 +12,14 @@ class MediaPreviewScreen extends StatelessWidget {
   final String filePath;
   final int chatId;
   final String type;
+  final int recipientId;
 
   MediaPreviewScreen({
     super.key,
     required this.filePath,
     required this.chatId,
     required this.type,
+    required this.recipientId,
   });
 
   final messageController = Get.put(MessageController());
@@ -112,6 +114,7 @@ class MediaPreviewScreen extends StatelessWidget {
                             chatId.toString(),
                             sendingFile,
                             type: type,
+                            recipientId: recipientId,
                             caption: mediaCtrl.caption.value,
                           );
 

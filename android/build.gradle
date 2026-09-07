@@ -1,14 +1,27 @@
 // Top-level build.gradle
 
+//buildscript {
+//    ext.kotlin_version = '1.8.10'
+//    repositories {
+//        google()
+//        mavenCentral()
+//    }
+//    dependencies {
+//        classpath "com.android.tools.build:gradle:8.4.2"
+//        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.25"
+//    }
+//}
 buildscript {
-    ext.kotlin_version = '1.8.10'
+    // 1. Unified, stable Kotlin version for audio_session compatibility
+    ext.kotlin_version = '2.2.0'
     repositories {
         google()
         mavenCentral()
     }
     dependencies {
-        classpath "com.android.tools.build:gradle:8.4.2"
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.25"
+        // 2. Upgraded AGP to handle the Android 15 / 16KB page size requirement
+        classpath "com.android.tools.build:gradle:8.9.1"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
 

@@ -17,7 +17,7 @@ class CustomTextScreen extends StatelessWidget {
         child: Column(
           spacing: 20,
           children: [
-            SizedBox(height: Get.height * 0.05),
+            SizedBox(height: Get.height * 0.04),
             Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [

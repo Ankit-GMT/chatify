@@ -4,8 +4,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 class ProfileAvatar extends StatelessWidget {
   final String? imageUrl;
   final double radius;
+  final double? iconSize;
 
-  const ProfileAvatar({super.key, required this.imageUrl, required this.radius});
+  const ProfileAvatar(
+      {super.key, required this.imageUrl, required this.radius, this.iconSize});
 
   @override
   Widget build(BuildContext context) {
@@ -20,10 +22,15 @@ class ProfileAvatar extends StatelessWidget {
         backgroundColor: Colors.grey,
         child: const Icon(Icons.person, color: Colors.white),
       ),
-      errorWidget: (context, url, error) =>  CircleAvatar(
+      // errorWidget: (context, url, error) =>  CircleAvatar(
+      //   radius: radius,
+      //   backgroundColor: Colors.red,
+      //   child: Icon(Icons.error, color: Colors.white),
+      // ),
+      errorWidget: (context, url, error) => CircleAvatar(
         radius: radius,
-        backgroundColor: Colors.red,
-        child: Icon(Icons.error, color: Colors.white),
+        backgroundColor: Colors.grey,
+        child: Icon(Icons.person, color: Colors.white, size: iconSize),
       ),
     );
   }

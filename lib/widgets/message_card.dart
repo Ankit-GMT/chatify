@@ -45,7 +45,7 @@ class MessageCard extends StatelessWidget {
                 children: [
                   ProfileAvatar(
                       imageUrl: message.senderProfileImageUrl ?? '',
-                      radius: 10),
+                      radius: 10,iconSize: 10,),
                   SizedBox(width: 5),
                   Text("${message.senderFirstName} ${message.senderLastName}",
                       style: TextStyle(fontSize: 10)),

@@ -21,7 +21,6 @@ import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 Map<String, dynamic>? pendingCallData;
@@ -344,7 +343,7 @@ class NotificationService {
       if (active != null) {
         final exists = active.any((c) {
           try {
-            return c['id']?.toString() == id.toString();
+            return c.id.toString() == id.toString();
           } catch (e) {
             return false;
           }
@@ -373,16 +372,65 @@ class NotificationService {
     await FlutterCallkitIncoming.showCallkitIncoming(params);
   }
 
+  // Future<void> _handleCallkitEvent(CallEvent? event) async {
+  //   if (event == null) return;
+  //
+  //   final raw = event.body['extra'];
+  //   final Map<String, dynamic> data =
+  //   raw is Map ? raw.map((k, v) => MapEntry(k.toString(), v)) : {};
+  //
+  //   switch (event.event) {
+  //
+  //     case Event.actionCallAccept:
+  //       if (navigatorKey.currentContext == null) {
+  //         pendingCallData = data;
+  //       } else {
+  //         openCallScreen(data);
+  //       }
+  //       break;
+  //
+  //   // ❌ DECLINED
+  //     case Event.actionCallDecline:
+  //       await messageController.endCall(
+  //         channelId: data['channelId'],
+  //         // callerId: data['callerId'],
+  //         // receiverId: data['receiverId'],
+  //         endReason: "call_declined",
+  //       );
+  //       await FlutterCallkitIncoming.endAllCalls();
+  //       break;
+  //
+  //     case Event.actionCallEnded:
+  //       await messageController.endCall(
+  //         channelId: data['channelId'],
+  //         // callerId: data['callerId'],
+  //         // receiverId: data['receiverId'],
+  //         endReason: "call_ended",
+  //       );
+  //       await FlutterCallkitIncoming.endAllCalls();
+  //       break;
+  //     case Event.actionCallTimeout:
+  //       await FlutterCallkitIncoming.endAllCalls();
+  //       break;
+  //
+  //     default:
+  //       break;
+  //   }
+  // }
   Future<void> _handleCallkitEvent(CallEvent? event) async {
     if (event == null) return;
 
-    final raw = event.body['extra'];
-    final Map<String, dynamic> data =
-    raw is Map ? raw.map((k, v) => MapEntry(k.toString(), v)) : {};
+    // We now switch on the 'event' object itself using Dart's type matching
+    switch (event) {
 
-    switch (event.event) {
+    // 1. ACCEPT CALL
+      case CallEventActionCallAccept e:
+      // Extract data specific to the Accept subclass
+      //   final raw = e.callKitParams.extra;
+        // final Map<String, dynamic> data =
+        // raw is Map ? raw.map((k, v) => MapEntry(k.toString(), v)) : {};
+        final Map<String, dynamic> data = Map<String, dynamic>.from(e.callKitParams.extra ?? {});
 
-      case Event.actionCallAccept:
         if (navigatorKey.currentContext == null) {
           pendingCallData = data;
         } else {
@@ -390,8 +438,14 @@ class NotificationService {
         }
         break;
 
-    // ❌ DECLINED
-      case Event.actionCallDecline:
+    // 2. DECLINE CALL
+      case CallEventActionCallDecline e:
+      // Extract data specific to the Decline subclass
+      //   final raw = e.callKitParams.extra;
+      //   final Map<String, dynamic> data =
+      //   raw is Map ? raw.map((k, v) => MapEntry(k.toString(), v)) : {};
+        final Map<String, dynamic> data = Map<String, dynamic>.from(e.callKitParams.extra ?? {});
+
         await messageController.endCall(
           channelId: data['channelId'],
           // callerId: data['callerId'],
@@ -401,7 +455,14 @@ class NotificationService {
         await FlutterCallkitIncoming.endAllCalls();
         break;
 
-      case Event.actionCallEnded:
+    // 3. CALL ENDED
+      case CallEventActionCallEnded e:
+      // Extract data specific to the Ended subclass
+      //   final raw = e.callKitParams.extra;
+      //   final Map<String, dynamic> data =
+      //   raw is Map ? raw.map((k, v) => MapEntry(k.toString(), v)) : {};
+        final Map<String, dynamic> data = Map<String, dynamic>.from(e.callKitParams.extra ?? {});
+
         await messageController.endCall(
           channelId: data['channelId'],
           // callerId: data['callerId'],
@@ -410,7 +471,10 @@ class NotificationService {
         );
         await FlutterCallkitIncoming.endAllCalls();
         break;
-      case Event.actionCallTimeout:
+
+    // 4. CALL TIMEOUT
+      case CallEventActionCallTimeout e:
+      // No extra data extraction needed for a simple timeout closure
         await FlutterCallkitIncoming.endAllCalls();
         break;
 

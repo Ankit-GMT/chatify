@@ -36,6 +36,7 @@ class TabBarController extends GetxController {
 
   late stt.SpeechToText _speech;
   final isListening = false.obs;
+  bool _subscribed = false;
 
   final box = GetStorage();
 
@@ -160,6 +161,10 @@ class TabBarController extends GetxController {
         print("isCurrent :- false");
         chat.lastMessageContent.value = data['content'] ?? '';
         chat.lastMessageAt.value = data['sentAt'] ?? DateTime.now().toIso8601String();
+        chat.lastSenderId.value = data['senderId'] ?? 0;
+        chat.lastMessageId.value = data['id'] ?? 0;
+        chat.lastMessageIsDelivered.value = false;
+        chat.lastMessageIsRead.value = false;
 
         final myId = box.read("userId");
         if (data['senderId'] != myId) {
@@ -210,6 +215,13 @@ class TabBarController extends GetxController {
       filterChats();
       filterContacts();
     });
+    final myId = box.read("userId");
+    if (myId != null && !_subscribed) {
+      _subscribed = true;
+
+      socket.subscribeMyMessages(myId, _handleIncomingSocketMessage);
+
+    }
   }
   void onGlobalMessage(Message message) {
     final incomingChatId = message.roomId;
@@ -225,10 +237,13 @@ class TabBarController extends GetxController {
       if (!isCurrentChat) {
         chat.lastMessageContent.value = message.content ?? '';
         chat.lastMessageAt.value = message.sentAt.toString() ?? DateTime.now().toIso8601String();
-        chat.lastMessageIsDelivered.value = message.isDelivered.value;
-        chat.lastMessageIsRead.value = message.isRead.value;
+        chat.lastSenderId.value = message.senderId;
 
         final myId = box.read("userId");
+        if(message.senderId == myId){
+          chat.lastMessageIsDelivered.value = message.isDelivered.value;
+          chat.lastMessageIsRead.value = message.isRead.value;
+        }
         if (message.senderId != myId) {
           chat.unreadCount.value++;
         }

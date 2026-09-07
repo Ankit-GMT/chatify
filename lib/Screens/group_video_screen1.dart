@@ -63,6 +63,7 @@ class _GroupVideoCallScreen1State extends State<GroupVideoCallScreen1>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    pipChannel.setMethodCallHandler(null);
     disablePipMode(); // stop PiP
     super.dispose();
   }
@@ -80,9 +81,22 @@ class _GroupVideoCallScreen1State extends State<GroupVideoCallScreen1>
   }
 
   Future<void> _captureScreenshot() async {
+    final ctx = _groupSsKey.currentContext;
+    if (ctx == null) {
+      CustomSnackbar.error("Failed", "No video to capture");
+      return;                           // ← guard before any !
+    }
     try {
-      await Permission.photos.request();
-      await Permission.storage.request();
+      final statuses = await Future.wait([
+        Permission.photos.request(),
+        Permission.storage.request(),
+      ]);
+
+      final denied = statuses.any((s) => s.isDenied || s.isPermanentlyDenied);
+      if (denied) {
+        CustomSnackbar.error("Permission Denied", "Storage access is required");
+        return;
+      }
 
       final boundary = _groupSsKey.currentContext!.findRenderObject()
           as RenderRepaintBoundary;
@@ -90,8 +104,8 @@ class _GroupVideoCallScreen1State extends State<GroupVideoCallScreen1>
       final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
 
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-
-      final Uint8List pngBytes = byteData!.buffer.asUint8List();
+      if (byteData == null) throw Exception("Failed to encode image");
+      final pngBytes = byteData.buffer.asUint8List();
 
       final result = await ImageGallerySaverPlus.saveImage(
         pngBytes,

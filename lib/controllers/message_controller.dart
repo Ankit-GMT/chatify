@@ -8,6 +8,7 @@ import 'package:chatify/Screens/media_preview_screen.dart';
 import 'package:chatify/Screens/video_call_screen1.dart';
 import 'package:chatify/Screens/voice_call_screen_1.dart';
 import 'package:chatify/constants/apis.dart';
+import 'package:chatify/constants/app_colors.dart';
 import 'package:chatify/constants/custom_snackbar.dart';
 import 'package:chatify/controllers/chat_screen_controller.dart';
 import 'package:chatify/controllers/profile_controller.dart';
@@ -55,7 +56,7 @@ class MessageController extends GetxController with WidgetsBindingObserver{
 
   void sendOnlineStatus(bool online) => socket.sendOnline(online);
   void sendTyping(int chatId, bool typing) => socket.sendTyping(chatId, typing);
-  void subscribeToTyping(int chatId) => socket.subscribeTyping(chatId);
+  // void subscribeToTyping(int chatId) => socket.subscribeTyping(chatId);
   void subscribeToUserStatus(int userId) => socket.subscribeToUserStatus(userId);
 
 
@@ -758,112 +759,307 @@ class MessageController extends GetxController with WidgetsBindingObserver{
   // for send Media
   var isSending = false.obs;
 
+  // Future<void> sendMedia(
+  //   String chatId,
+  //   File file, {
+  //   required String type, // "IMAGE", "VIDEO", "AUDIO", "DOCUMENT"
+  //   String? caption,
+  // }) async {
+  //   try {
+  //     final prefs = await SharedPreferences.getInstance();
+  //     isSending.value = true;
+  //
+  //     final res = await ApiService.sendMediaMessage(
+  //       chatId: chatId,
+  //       file: file,
+  //       type: type,
+  //       caption: caption ?? "",
+  //     );
+  //
+  //     if (res.statusCode == 200) {
+  //       final data = jsonDecode(res.body);
+  //       final message = Message.fromJson(data);
+  //
+  //       await scanFileToGallery(file.path);
+  //
+  //       //for storing local
+  //       message.localPath.value = file.path;
+  //       await prefs.setString("msgFile_${message.id}", file.path);
+  //
+  //       print("$type SEND SUCCESS: $data");
+  //       // Optionally update chat messages list
+  //     } else {
+  //       print("$type SEND FAILED: ${res.body}");
+  //       CustomSnackbar.error("Error", "Failed to send $type");
+  //     }
+  //   } catch (e) {
+  //     print("SEND $type ERROR: $e");
+  //     CustomSnackbar.error("Error", e.toString());
+  //   } finally {
+  //     isSending.value = false;
+  //   }
+  // }
+
+  // Using WS
+
+  String? _validateFileSize(File file, String type) {
+    final int fileSize = file.lengthSync();
+
+    final Map<String, int> limits = {
+      "IMAGE":    maxImageSize,
+      "VIDEO":    maxVideoSize,
+      "AUDIO":    maxAudioSize,
+      "DOCUMENT": maxDocumentSize,
+    };
+
+    final int? limit = limits[type.toUpperCase()];
+    if (limit == null) return null;
+
+    if (fileSize > limit) {
+      final String limitMb = (limit / (1024 * 1024)).toStringAsFixed(0);
+      return "${type[0]}${type.substring(1).toLowerCase()} must be under ${limitMb}MB";
+    }
+
+    return null; // valid
+  }
+
   Future<void> sendMedia(
-    String chatId,
-    File file, {
-    required String type, // "IMAGE", "VIDEO", "AUDIO", "DOCUMENT"
-    String? caption,
-  }) async {
+      String chatId,
+      File file, {
+        required String type,
+        required int recipientId,
+        String? caption,
+      }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       isSending.value = true;
+      final prefs = await SharedPreferences.getInstance();
 
-      final res = await ApiService.sendMediaMessage(
-        chatId: chatId,
-        file: file,
-        type: type,
-        caption: caption ?? "",
-      );
+      // ── Step 1: Upload file via REST ──────────────────────
+      final uploadRes = await ApiService.uploadFile(file: file, type: type);
+      final responseBody = await uploadRes.stream.bytesToString();
 
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        final message = Message.fromJson(data);
-
-        await scanFileToGallery(file.path);
-
-        //for storing local
-        message.localPath.value = file.path;
-        await prefs.setString("msgFile_${message.id}", file.path);
-
-        print("$type SEND SUCCESS: $data");
-        // Optionally update chat messages list
-      } else {
-        print("$type SEND FAILED: ${res.body}");
-        CustomSnackbar.error("Error", "Failed to send $type");
+      if (uploadRes.statusCode != 200) {
+        CustomSnackbar.error("Error", "File upload failed");
+        return;
       }
+
+      final uploadData = jsonDecode(responseBody);
+
+      final String fileUrl      = uploadData["fileUrl"];
+      final String fileName     = uploadData["fileName"] ?? file.path.split('/').last;
+      final int    fileSize     = uploadData["fileSize"] ?? await file.length();
+      final String fileMimeType = uploadData["fileMimeType"] ?? uploadData["mimeType"] ?? "";
+
+      // ── Step 2: Notify via WebSocket with media fields ────
+      socket.sendMessage({
+        "roomId": int.parse(chatId),
+        "recipientId": recipientId,
+        "content": caption ?? "",       // caption for media
+        "type": type,                   // "IMAGE", "VIDEO", "AUDIO", "DOCUMENT"
+        "fileUrl": fileUrl,             // required by backend
+        "fileName": fileName,
+        "fileSize": fileSize,
+        "fileMimeType": fileMimeType,
+        "thumbnailUrl": null,
+        "duration": null,
+      });
+
+      await scanFileToGallery(file.path);
+
+      // ── Step 3: Cache local path ──────────────────────────
+      // We don't have messageId yet (WS response gives it),
+      // so we temporarily store by fileUrl key
+      await prefs.setString("localFile_$fileUrl", file.path);
+
+      print("$type sent via WS — fileUrl: $fileUrl");
+
     } catch (e) {
-      print("SEND $type ERROR: $e");
       CustomSnackbar.error("Error", e.toString());
     } finally {
       isSending.value = false;
     }
   }
 
+  var isPickingMedia = false.obs;
+
   // For Image Picker
 
   final ImagePicker _picker = ImagePicker();
 
-  Future<void> pickImage(ImageSource source, int chatId) async {
-    final XFile? image =
-        await _picker.pickImage(source: source, imageQuality: 20);
+  Future<void> pickImage(ImageSource source, int chatId, int recipientId) async {
+    try {
+      isPickingMedia.value = true;
 
-    if (image != null) {
-      Navigator.push(
-          Get.context!,
-          MaterialPageRoute(
-            builder: (context) => MediaPreviewScreen(
-              filePath: image.path,
-              chatId: chatId,
-              type: "IMAGE",
-            ),
-          ));
+      Get.dialog(
+        const Center(child: CircularProgressIndicator(
+           color: AppColors.primary,
+         )),
+        barrierDismissible: false,
+      );
+
+      final XFile? image = await _picker.pickImage(source: source, imageQuality: 20);
+
+      Get.back();
+
+      if (image != null) {
+        final file = File(image.path);
+        final error = _validateFileSize(file, "IMAGE");
+
+        if (error != null) {
+          CustomSnackbar.error("File Too Large", error);
+          return;
+        }
+
+        Navigator.push(
+            Get.context!,
+            MaterialPageRoute(
+              builder: (context) => MediaPreviewScreen(
+                filePath: image.path,
+                chatId: chatId,
+                type: "IMAGE",
+                recipientId: recipientId,
+              ),
+            ));
+      }
+    } catch (e) {
+      Get.back();
+      CustomSnackbar.error("Error", e.toString());
+    } finally {
+      isPickingMedia.value = false;
     }
   }
 
   // For Video Picker
 
-  Future<void> pickVideo(int chatId) async {
-    final XFile? video = await _picker.pickVideo(source: ImageSource.gallery);
+  Future<void> pickVideo(int chatId, int recipientId) async {
+    try {
+      isPickingMedia.value = true;
 
-    if (video != null) {
-      Get.to(() => MediaPreviewScreen(
-            filePath: video.path,
-            chatId: chatId,
-            type: "VIDEO",
-          ));
+      // Show loading dialog
+      Get.dialog(
+        const Center(
+          child: CircularProgressIndicator(
+            color: AppColors.primary,
+          ),
+        ),
+        barrierDismissible: false,
+      );
+
+      final XFile? video = await _picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 25),
+      );
+
+      Get.back(); // Close loading dialog
+
+      if (video != null) {
+        final file = File(video.path);
+        final error = _validateFileSize(file, "VIDEO");
+
+        if (error != null) {
+          CustomSnackbar.error("File Too Large", error);
+          return;
+        }
+
+        Get.to(() => MediaPreviewScreen(
+          filePath: video.path,
+          chatId: chatId,
+          type: "VIDEO",
+          recipientId: recipientId,
+        ));
+      }
+    } catch (e) {
+      Get.back(); // Close dialog on error too
+      CustomSnackbar.error("Error", e.toString());
+    } finally {
+      isPickingMedia.value = false;
     }
   }
 
   // For Audio Pick
 
-  Future<void> pickAudio(int chatId) async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.audio,
-    );
+  Future<void> pickAudio(int chatId, int recipientId) async {
+    try {
+      isPickingMedia.value = true;
 
-    if (result != null) {
-      Get.to(() => MediaPreviewScreen(
-            filePath: result.files.single.path!,
-            chatId: chatId,
-            type: "AUDIO",
-          ));
+      Get.dialog(
+        const Center(child: CircularProgressIndicator(
+          color: AppColors.primary,
+        )),
+        barrierDismissible: false,
+      );
+
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+      );
+
+      Get.back();
+
+      if (result != null) {
+        final file = File(result.files.single.path!);
+        final error = _validateFileSize(file, "AUDIO");
+
+        if (error != null) {
+          CustomSnackbar.error("File Too Large", error);
+          return;
+        }
+
+        Get.to(() => MediaPreviewScreen(
+          filePath: result.files.single.path!,
+          chatId: chatId,
+          type: "AUDIO",
+          recipientId: recipientId,
+        ));
+      }
+    } catch (e) {
+      Get.back();
+      CustomSnackbar.error("Error", e.toString());
+    } finally {
+      isPickingMedia.value = false;
     }
   }
 
   // For Document Pick
 
-  Future<void> pickDocument(int chatId) async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'zip'],
-    );
+  Future<void> pickDocument(int chatId, int recipientId) async {
+    try {
+      isPickingMedia.value = true;
 
-    if (result != null) {
-      Get.to(() => MediaPreviewScreen(
-            filePath: result.files.single.path!,
-            chatId: chatId,
-            type: "DOCUMENT",
-          ));
+      Get.dialog(
+        const Center(child: CircularProgressIndicator(
+          color: AppColors.primary,
+        )),
+        barrierDismissible: false,
+      );
+
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'zip'],
+      );
+
+      Get.back();
+
+      if (result != null) {
+        final file = File(result.files.single.path!);
+        final error = _validateFileSize(file, "DOCUMENT");
+
+        if (error != null) {
+          CustomSnackbar.error("File Too Large", error);
+          return;
+        }
+
+        Get.to(() => MediaPreviewScreen(
+          filePath: result.files.single.path!,
+          chatId: chatId,
+          type: "DOCUMENT",
+          recipientId: recipientId,
+        ));
+      }
+    } catch (e) {
+      Get.back();
+      CustomSnackbar.error("Error", e.toString());
+    } finally {
+      isPickingMedia.value = false;
     }
   }
 
@@ -921,6 +1117,27 @@ class MessageController extends GetxController with WidgetsBindingObserver{
           socket.subscribeMyMessages(myId, _handleIncomingMessage);
         }
       }
+    }
+  }
+
+  Future<void> clearChat({
+    required int chatId,
+  }) async {
+    try {
+      isLoading.value = true;
+      final response = await ApiService.request(
+          url: "$baseUrl/api/chats/$chatId/clear", method: "POST");
+
+      isLoading.value = false;
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        CustomSnackbar.success("Success", "Chat cleared successfully");
+      } else {
+        final data = jsonDecode(response.body);
+        CustomSnackbar.error("Error", "${data["message"]}");
+      }
+    } catch (e) {
+      isLoading.value = false;
+      CustomSnackbar.error("Error", "Something went wrong");
     }
   }
 }

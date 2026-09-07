@@ -1,6 +1,6 @@
 class APIs {
-  static const url = "http://192.168.1.9:8085";
-  // static const url = "https://6ed02c9e31e1.ngrok-free.app";
+  // static const url = "http://192.168.1.12:8085";
+  static const url = "https://2c3f-110-226-114-142.ngrok-free.app";
 }
 
 /// for Agora
@@ -12,6 +12,11 @@ final String registeredKey = "registered_contacts";
 final String notRegisteredKey = "not_registered_contacts";
 
 final String networkImg = "https://picsum.photos/id/1016/600/900";
+
+ const int maxImageSize    = 10 * 1024 * 1024;  // 10MB
+ const int maxVideoSize    = 50 * 1024 * 1024;  // 50MB
+ const int maxAudioSize    = 10 * 1024 * 1024;  // 10MB
+ const int maxDocumentSize = 20 * 1024 * 1024;  // 20MB
 
 
 final String aboutUs = """

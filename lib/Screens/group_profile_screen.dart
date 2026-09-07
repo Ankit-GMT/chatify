@@ -204,6 +204,30 @@ class GroupProfileScreen extends StatelessWidget {
                               ],
                             ),
                           ),
+                        PopupMenuItem(
+                          onTap: () {
+                            Get.defaultDialog(
+                              title: "Clear Chat",
+                              middleText: "Are you sure you want to clear this chat? This action cannot be undone.",
+                              textConfirm: "Clear",
+                              contentPadding: EdgeInsets.symmetric(horizontal: 15,vertical: 15),
+                              textCancel: "Cancel",
+                              confirmTextColor: Colors.white,
+                              buttonColor: AppColors.primary,
+                              onConfirm: () async{
+                                Get.back(); // close dialog
+                                await messageController.clearChat(chatId: chat.value!.id!);
+                              },
+                            );
+                          },
+                          child: Row(
+                            spacing: 5,
+                            children: [
+                              Icon(Icons.clear),
+                              Text("Clear Chat"),
+                            ],
+                          ),
+                        ),
                       ];
                     },
                   ),
@@ -503,7 +527,7 @@ class GroupProfileScreen extends StatelessWidget {
                                             groupChatId: chat.value!.id!,
                                           ));
                                     }
-                                    print(member.privateChatId);
+                                    // print(member.privateChatId);
                                   }
                                 : () {
                                     Get.to(() => EditProfileScreen());

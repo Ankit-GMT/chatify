@@ -318,6 +318,9 @@ class HomeScreen extends StatelessWidget {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(15),
                                   ),
+                                  constraints: BoxConstraints(
+                                    maxWidth: Get.width * 0.75,
+                                  ),
 
                                   itemBuilder: (context) {
                                     return [
@@ -332,10 +335,14 @@ class HomeScreen extends StatelessWidget {
                                               Icons.person_outline,
                                               color: AppColors.primary,
                                             ),
-                                            Text(
-                                              "Profile",
-                                              style: TextStyle(
-                                                  color: AppColors.black),
+                                            Expanded(
+                                              child: Text(
+                                                "Profile",
+                                                style: TextStyle(
+                                                    color: AppColors.black),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -351,10 +358,14 @@ class HomeScreen extends StatelessWidget {
                                               Icons.settings_outlined,
                                               color: AppColors.primary,
                                             ),
-                                            Text(
-                                              "Settings",
-                                              style: TextStyle(
-                                                  color: AppColors.black),
+                                            Expanded(
+                                              child: Text(
+                                                "Settings",
+                                                style: TextStyle(
+                                                    color: AppColors.black),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -370,10 +381,14 @@ class HomeScreen extends StatelessWidget {
                                               Icons.people_alt_outlined,
                                               color: AppColors.primary,
                                             ),
-                                            Text(
-                                              "Broadcast Message",
-                                              style: TextStyle(
-                                                  color: AppColors.black),
+                                            Expanded(
+                                              child: Text(
+                                                "Broadcast Message",
+                                                style: TextStyle(
+                                                    color: AppColors.black),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -389,10 +404,14 @@ class HomeScreen extends StatelessWidget {
                                               Icons.video_library_outlined,
                                               color: AppColors.primary,
                                             ),
-                                            Text(
-                                              "Media Broadcast Message",
-                                              style: TextStyle(
-                                                  color: AppColors.black),
+                                            Expanded(
+                                              child: Text(
+                                                "Media Broadcast Message",
+                                                style: TextStyle(
+                                                    color: AppColors.black),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -409,10 +428,14 @@ class HomeScreen extends StatelessWidget {
                                               Icons.view_list_outlined,
                                               color: AppColors.primary,
                                             ),
-                                            Text(
-                                              "View Scheduled Broadcasts",
-                                              style: TextStyle(
-                                                  color: AppColors.black),
+                                            Expanded(
+                                              child: Text(
+                                                "View Scheduled Broadcasts",
+                                                style: TextStyle(
+                                                    color: AppColors.black),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -444,10 +467,14 @@ class HomeScreen extends StatelessWidget {
                                               Icons.logout,
                                               color: AppColors.primary,
                                             ),
-                                            Text(
-                                              "Logout",
-                                              style: TextStyle(
-                                                  color: AppColors.black),
+                                            Expanded(
+                                              child: Text(
+                                                "Logout",
+                                                style: TextStyle(
+                                                    color: AppColors.black),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -1038,7 +1065,7 @@ class HomeScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(24),
                             ),
                             foregroundColor: AppColors.white),
-                        onPressed: controller.selectedUserIds.isEmpty && controller.selectedGroupIds.isEmpty
+                        onPressed: (controller.selectedUserIds.isEmpty && controller.selectedGroupIds.isEmpty) || controller.isLoading.value
                             ? null
                             : () {
                                 controller.sendScheduledBroadcast(

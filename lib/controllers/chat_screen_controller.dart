@@ -380,6 +380,10 @@ class ChatScreenController extends GetxController {
         socket.subscribeTyping(chatId);
         socket.subscribeToReceipts();
         // Subscribe to receipts from the OTHER person
+
+        if (value.type == 'GROUP') {
+          socket.subscribeGroupReceipts(chatId);
+        }
       }
     });
 
@@ -396,10 +400,52 @@ class ChatScreenController extends GetxController {
       }
     }, time: const Duration(milliseconds: 300));
 
-    Get.find<MessageController>().subscribeToTyping(chatId);
+    // Get.find<MessageController>().subscribeToTyping(chatId);
 
     fetchChatType(chatId);
     loadMessages(chatId);
+  }
+
+  // For Profile Screen - Notifications
+
+
+  final RxBool isMuteLoading = false.obs;
+
+  Future<void> toggleMute({
+    required String targetType, // "USER" or "GROUP"
+    required int targetId,
+  }) async {
+
+    isMuteLoading.value = true;
+    final body = {
+      "targetType": targetType,
+      "targetId": targetId,
+    };
+
+    try {
+      final response = await ApiService.request(url: "$baseUrl/api/mute/toggle", method: 'POST',body: body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        chatType.value!.muted.value = !chatType.value!.muted.value;
+
+        // Save locally too
+        final box = GetStorage();
+        box.write("notif_muted_$targetId", chatType.value!.muted.value);
+
+        CustomSnackbar.success(
+          chatType.value!.muted.value ? "Muted" : "Unmuted",
+          chatType.value!.muted.value
+              ? "Notifications muted"
+              : "Notifications turned back on",
+        );
+      } else {
+        CustomSnackbar.error("Error", "Failed to update notification settings");
+      }
+    } catch (e) {
+      CustomSnackbar.error("Error", e.toString());
+    } finally {
+      isMuteLoading.value = false;
+    }
   }
 
 

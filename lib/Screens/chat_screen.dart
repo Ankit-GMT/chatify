@@ -42,6 +42,14 @@ class ChatScreen extends StatelessWidget {
       final Offset offset = renderBox.localToGlobal(Offset.zero);
       final Size size = renderBox.size;
 
+      final box = GetStorage();
+      final myId = box.read("userId");
+
+      final receiverId =
+      (myId == chatController.chatType.value?.members?[0].userId)
+          ? (chatController.chatType.value?.members?[1].userId!)
+          : (chatController.chatType.value?.members?[0].userId!);
+
       showMenu(
         color: AppColors.primary.withAlpha(200),
         shape: RoundedRectangleBorder(
@@ -55,25 +63,25 @@ class ChatScreen extends StatelessWidget {
 
         items: [
           _popupItem(Icons.camera_alt_outlined, "Camera", () async {
-            await messageController.pickImage(ImageSource.camera, chatId!);
+            await messageController.pickImage(ImageSource.camera, chatId!,receiverId!);
             debugPrint("Pick camera Image");
             // open image picker
           }),
           _popupItem(Icons.image, "Image", () async {
-            await messageController.pickImage(ImageSource.gallery, chatId!);
+            await messageController.pickImage(ImageSource.gallery, chatId!,receiverId!);
             debugPrint("Pick Image");
             // open image picker
           }),
           _popupItem(Icons.video_collection, "Video", () async {
-            await messageController.pickVideo(chatId!);
+            await messageController.pickVideo(chatId!,receiverId!);
             debugPrint("Pick Video");
           }),
           _popupItem(Icons.mic, "Audio", () async {
-            await messageController.pickAudio(chatId!);
+            await messageController.pickAudio(chatId!,receiverId!);
             debugPrint("Pick Audio");
           }),
           _popupItem(Icons.file_copy, "Document", () async {
-            await messageController.pickDocument(chatId!);
+            await messageController.pickDocument(chatId!,receiverId!);
             debugPrint("Pick Document");
           }),
         ],
@@ -216,7 +224,9 @@ class ChatScreen extends StatelessWidget {
                                                           ?.members?[0]
                                                           .userId!),
                                                   isFromGroup: false,
-                                                ));
+                                                ))?.then((_) {
+                                      Get.find<ChatScreenController>().loadMessages(chatId!);
+                                      });
                                     },
                                     child: Row(
                                         spacing: Get.width * 0.04,
@@ -746,16 +756,42 @@ class ChatScreen extends StatelessWidget {
                                         color: AppColors.white.withAlpha(200),
                                       ),
                                     ),
-                                    suffixIcon: IconButton(
-                                      onPressed: () {
-                                        // messageController.pickImage(
-                                        //     ImageSource.gallery, chatId!);
-                                        showAttachmentMenu(context, attachKey);
-                                      },
-                                      icon: Icon(
-                                        Icons.attach_file,
-                                        color: AppColors.white,
-                                      ),
+                                    suffixIcon: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          onPressed: () {
+                                            // messageController.pickImage(
+                                            //     ImageSource.gallery, chatId!);
+                                            showAttachmentMenu(
+                                                context, attachKey);
+                                          },
+                                          icon: Icon(
+                                            Icons.attach_file,
+                                            color: AppColors.white,
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          height: 44,
+                                          child: VerticalDivider(
+                                            indent: 10,
+                                            endIndent: 10,
+                                            thickness: 0.5,
+                                            color: Colors.grey.shade100,
+                                          ),
+                                        ),
+                                        messageController.isLoading.value
+                                            ? Center(
+                                                child:
+                                                    CircularProgressIndicator())
+                                            : IconButton(
+                                                key: attachKey,
+                                                onPressed: sendMessage,
+                                                icon: Icon(
+                                                  Icons.send,
+                                                  color: AppColors.white,
+                                                )),
+                                      ],
                                     ),
                                     hintText: "Type a message . . .",
                                     hintStyle: TextStyle(
@@ -766,35 +802,35 @@ class ChatScreen extends StatelessWidget {
                                     )),
                               ),
                             ),
-                            SizedBox(
-                              width: Get.width * 0.02,
-                            ),
-                            Obx(
-                              () => messageController.isLoading.value
-                                  ? SizedBox(
-                                      height: Get.height * 0.045,
-                                      width: Get.width * 0.12,
-                                      child: Center(
-                                        child: CircularProgressIndicator(
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                    )
-                                  : Container(
-                                      height: Get.height * 0.045,
-                                      width: Get.width * 0.12,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: InkWell(
-                                          key: attachKey,
-                                          onTap: sendMessage,
-                                          child: Icon(
-                                            Icons.send,
-                                            size: Get.width * 0.05,
-                                            color: AppColors.white,
-                                          )),
+                            // SizedBox(
+                            //   width: Get.width * 0.02,
+                            // ),
+                            // Obx(
+                            //   () => messageController.isLoading.value
+                            //       ? SizedBox(
+                            //           height: Get.height * 0.045,
+                            //           width: Get.width * 0.12,
+                            //           child: Center(
+                            //             child: CircularProgressIndicator(
+                            //               color: AppColors.primary,
+                            //             ),
+                            //           ),
+                            //         )
+                            //       : Container(
+                            //           height: Get.height * 0.045,
+                            //           width: Get.width * 0.12,
+                            //           decoration: BoxDecoration(
+                            //             color: AppColors.primary,
+                            //             borderRadius: BorderRadius.circular(20),
+                            //           ),
+                            //           child: InkWell(
+                            //               key: attachKey,
+                            //               onTap: sendMessage,
+                            //               child: Icon(
+                            //                 Icons.send,
+                            //                 size: Get.width * 0.05,
+                            //                 color: AppColors.white,
+                            //               )),
 
                                       // Row(
                                       //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -813,8 +849,8 @@ class ChatScreen extends StatelessWidget {
                                       //     ),
                                       //   ],
                                       // ),
-                                    ),
-                            ),
+                                    // ),
+                            // ),
                           ],
                         ),
                       ),
@@ -902,8 +938,7 @@ class ChatScreen extends StatelessWidget {
           SizedBox(height: 10),
           TextButton(
             onPressed: () async {
-              await userController.unblockUser(
-                  targetUserId: targetUserId!);
+              await userController.unblockUser(targetUserId: targetUserId!);
             },
             style: TextButton.styleFrom(
               backgroundColor: Colors.red.withValues(alpha: 0.15),
