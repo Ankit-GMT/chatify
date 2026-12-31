@@ -1,6 +1,6 @@
 class APIs {
-  // static const url = "http://192.168.1.12:8085";
-  static const url = "https://2c3f-110-226-114-142.ngrok-free.app";
+  static const url = "http://192.168.1.18:8085";
+  // static const url = "https://ac8d-2401-4900-8899-6932-a431-b350-f1-3405.ngrok-free.app";
 }
 
 /// for Agora
